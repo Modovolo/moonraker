@@ -483,6 +483,10 @@ class AuthorizedRequestHandler(tornado.web.RequestHandler):
         return True
 
     @property
+    def need_cors(self) -> bool:
+        return True
+
+    @property
     def conn_info(self) -> ConnInfo:
         return self._conn_info
 
@@ -518,7 +522,7 @@ class AuthorizedRequestHandler(tornado.web.RequestHandler):
             self.cors_enabled = await auth.check_cors(self._conn_info.origin)
             if self.cors_enabled:
                 self._set_cors_headers()
-            else:
+            elif self.need_cors:
                 logging.debug(
                     f"Origin mismatch detected.\n{self._conn_info}"
                 )
@@ -593,12 +597,17 @@ class AuthorizedFileHandler(tornado.web.StaticFileHandler, AuthorizedRequestHand
 
     @property
     def need_auth(self) -> bool:
-        if self.request.method != "GET":
-            return True
-        ext = os.path.splitext(self.request.path)[-1].lower()
-        if ext in AUTHORIZED_EXTS:
-            return False
+        if self.request.method == "GET":
+            ext = os.path.splitext(self.request.path)[-1].lower()
+            if ext in AUTHORIZED_EXTS:
+                # Allow image requests to pass authentication and
+                # cross-origin checks
+                return False
         return True
+
+    @property
+    def need_cors(self) -> bool:
+        return self.request.method != "GET"
 
 class DynamicRequestHandler(AuthorizedRequestHandler):
     def initialize(
