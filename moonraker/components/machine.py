@@ -776,8 +776,8 @@ class Machine:
             ("2001:db8::1234", 1, socket.AF_INET6),
         ]
         for (addr, port, fam) in addr_info:
-            s = socket.socket(fam, socket.SOCK_DGRAM | socket.SOCK_NONBLOCK)
             try:
+                s = socket.socket(fam, socket.SOCK_DGRAM | socket.SOCK_NONBLOCK)
                 if addr == "<broadcast>":
                     s.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
                 s.connect((addr, port))
@@ -1221,12 +1221,13 @@ class SystemdDbusProvider(BaseProvider):
     async def reboot(self) -> None:
         if self.login_mgr is None:
             await super().reboot()
-        await self.login_mgr.call_reboot(False)  # type: ignore
+        else:
+            await self.login_mgr.call_reboot(False)  # type: ignore
 
     async def shutdown(self) -> None:
         if self.login_mgr is None:
             await super().shutdown()
-        if self.shutdown_action == "poweroff":
+        elif self.shutdown_action == "poweroff":
             await self.login_mgr.call_power_off(False)  # type: ignore
         else:
             await self.login_mgr.call_halt(False)  # type: ignore
